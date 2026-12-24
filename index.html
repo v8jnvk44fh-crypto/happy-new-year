@@ -456,6 +456,30 @@
 body {
   touch-action: manipulation;
 }
+      html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+  touch-action: manipulation;
+}
+
+@media (max-width: 1180px) {
+  .side-decor,
+  .side-decor.left,
+  .side-decor.right {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  .poem-section {
+    width: min(92vw, 560px) !important;
+    max-width: 92vw !important;
+    margin: 0 auto 140px !important;
+    padding: 56px 24px 125px !important;
+  }
+}  
     </style>
 </head>
 <body class="tree-lit">
