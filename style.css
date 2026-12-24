@@ -372,3 +372,7 @@ header.hero,
         display: none !important;
     }
 }
+html,
+body {
+  touch-action: manipulation;
+}
