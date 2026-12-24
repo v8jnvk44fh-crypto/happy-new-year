@@ -520,85 +520,122 @@ main,
     padding: 52px 20px 125px !important;
   }
 }
-        /* 1. დესკტოპი — ორიგინალი ფორმა და გვერდითი ილუსტრაციები */
-@media (min-width: 901px) {
+  @media (min-width: 901px) {
   .poem-section {
-    width: 100% !important;
-    max-width: 560px !important;
+    display: grid;
+    grid-template-columns: 154px minmax(0, 560px) 154px;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    width: 100%;
+    max-width: 960px;
     min-height: 520px;
-    margin: 0 auto 140px !important;
-    padding: 68px 54px 96px !important;
-    border-radius: 50% / 44% !important;
+    margin: 0 auto 140px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    overflow: visible;
+  }
+
+  .poem-section::before,
+  .poem-section::after {
+    display: none;
+  }
+
+  .poem-intro,
+  .poem-body {
+    grid-column: 2;
+    width: 100%;
+    max-width: 560px;
   }
 
   .side-decor,
   .side-decor.left,
   .side-decor.right {
-    display: block !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    width: clamp(110px, 12vw, 170px) !important;
-    height: clamp(110px, 12vw, 170px) !important;
-    top: 50% !important;
-    transform: translateY(-50%) !important;
-    border-radius: 16px !important;
+    position: static;
+    transform: none;
+    left: auto;
+    right: auto;
+    top: auto;
+    display: block;
+    visibility: visible;
+    opacity: 1;
+    width: 154px;
+    height: 154px;
+    border-radius: 18px;
   }
 
   .side-decor.left {
-    left: clamp(16px, 3vw, 64px) !important;
-    right: auto !important;
+    grid-column: 1;
+    grid-row: 1 / span 2;
   }
 
   .side-decor.right {
-    right: clamp(16px, 3vw, 64px) !important;
-    left: auto !important;
+    grid-column: 3;
+    grid-row: 1 / span 2;
   }
 }
 
-/* 2. მობილური — ცალკე მორგება */
 @media (max-width: 900px) {
   .poem-section {
-    width: 64vw !important;
-    max-width: 280px !important;
-    min-height: 0 !important;
-    margin: 0 auto 140px !important;
-    padding: 44px 14px 120px !important;
-    border-radius: 44% / 22% !important;
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) 64px;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto 120px;
+    padding: 0 6px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    overflow: visible;
   }
 
-  .poem-section h2,
-  .poem-section h3 {
-    font-size: clamp(0.95rem, 4vw, 1.3rem) !important;
+  .poem-section::before,
+  .poem-section::after {
+    display: none;
   }
 
-  .poem-section p {
-    font-size: clamp(0.72rem, 2.9vw, 0.92rem) !important;
-    line-height: 1.4 !important;
+  .poem-intro,
+  .poem-body {
+    grid-column: 2;
+    width: 100%;
+  }
+
+  .poem-body pre {
+    font-size: clamp(0.72rem, 2.8vw, 0.88rem);
+    line-height: 1.4;
+    color: #102a43;
   }
 
   .side-decor,
   .side-decor.left,
   .side-decor.right {
-    display: block !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    width: 14vw !important;
-    height: 14vw !important;
-    max-width: 60px !important;
-    max-height: 60px !important;
-    top: 50% !important;
-    transform: translateY(-50%) !important;
-    border-radius: 12px !important;
+    position: static;
+    transform: none;
+    left: auto;
+    right: auto;
+    top: auto;
+    display: block;
+    visibility: visible;
+    opacity: 1;
+    width: 64px;
+    height: 64px;
+    border-radius: 12px;
   }
 
   .side-decor.left {
-    left: 2vw !important;
-    right: auto !important;
+    grid-column: 1;
+    grid-row: 1 / span 2;
   }
 
   .side-decor.right {
-    right: 2vw !important;
-    left: auto !important;
+    grid-column: 3;
+    grid-row: 1 / span 2;
   }
 }
     </style>
