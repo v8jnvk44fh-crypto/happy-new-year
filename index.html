@@ -1739,8 +1739,13 @@ A brand new canvas lies before your face.</pre>
                         const chaseWeight = 0.35;
                         const desiredVx = (dx / dist) * 0.23 * chaseWeight + game.snegVx * (1 - chaseWeight);
                         const desiredVy = (dy / dist) * 0.23 * chaseWeight + game.snegVy * (1 - chaseWeight);
-                        game.snegX += desiredVx * dt;
-                        game.snegY += desiredVy * dt;
+                     playPauseBtn.addEventListener("click", () => {
+    if (bgMusic.paused) unlock();
+    else {
+        bgMusic.pause();
+        syncMusicBtn();
+    }
+});
 
                         if (game.snegX < 0.14) { game.snegX = 0.14; game.snegVx = Math.abs(game.snegVx); }
                         if (game.snegX > 0.86) { game.snegX = 0.86; game.snegVx = -Math.abs(game.snegVx); }
