@@ -1739,7 +1739,7 @@ A brand new canvas lies before your face.</pre>
                                     bgMusic.play().then(syncMusicBtn).catch(syncMusicBtn);
                                     document.addEventListener("pointerdown", unlock, { once: true });
                                     document.addEventListener("keydown", unlock, { once: true });
-                                    playPauseBtn.addEventListener("click", () => (bgMusic.paused ? unlock() : (bgMusic.pause(), syncMusicBtn())));
+                                    playPauseBtn.addEventListener("click", () => (bgMusic.paused ? unlock() : (bgMusic.pause(), syncMusicBtn()));
                                     musicVol.addEventListener("input", () => { bgMusic.volume = parseFloat(musicVol.value) || 0; });
                                     bgMusic.addEventListener("play", syncMusicBtn);
                                     bgMusic.addEventListener("pause", syncMusicBtn);
@@ -1763,7 +1763,7 @@ A brand new canvas lies before your face.</pre>
                                     snegCooldownUntil: 0,
                                     yourScore: 0, snowScore: 0, pausedByScroll: false,
                                     lastTime: performance.now()
-                                
+                                };
 
                                 function updateHud(text) {
                                     if (statusEl && text) statusEl.textContent = text;
