@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
@@ -239,9 +239,7 @@
             grid-column: 2;
             width: 100%;
             max-width: 560px;
-            background: radial-gradient(circle at 20% 18%, rgba(255, 255, 255, 0.72), transparent 42%),
-                        radial-gradient(circle at 82% 24%, rgba(186, 230, 253, 0.55), transparent 44%),
-                        linear-gradient(165deg, rgba(244, 250, 255, 0.92) 0%, rgba(219, 238, 254, 0.88) 55%, rgba(191, 224, 252, 0.90) 100%);
+            background: radial-gradient(circle at 20% 18%, rgba(255, 255, 255, 0.72), transparent 42%), radial-gradient(circle at 82% 24%, rgba(186, 230, 253, 0.55), transparent 44%), linear-gradient(165deg, rgba(244, 250, 255, 0.92) 0%, rgba(219, 238, 254, 0.88) 55%, rgba(191, 224, 252, 0.90) 100%);
             border-left: 8px solid rgba(224, 242, 254, 0.92);
             border-right: 8px solid rgba(224, 242, 254, 0.92);
             backdrop-filter: blur(8px);
@@ -437,11 +435,11 @@
                 padding: 6px 8px 20px;
             }
 
-            .poem-body pre {
-                font-size: clamp(0.72rem, 2.8vw, 0.88rem);
-                line-height: 1.4;
-                color: #102a43;
-            }
+                .poem-body pre {
+                    font-size: clamp(0.72rem, 2.8vw, 0.88rem);
+                    line-height: 1.4;
+                    color: #102a43;
+                }
 
             .side-decor,
             .side-decor.left,
@@ -843,934 +841,927 @@ A brand new canvas lies before your face.</pre>
     </div>
 
     <script>
-        (() => {
-            const volumeSlider = document.getElementById("volumeSlider");
-            const toggleSoundBtn = document.getElementById("toggleSoundBtn");
-            const toggleTreeBtn = document.getElementById("toggleTreeBtn");
-            const launchBtn = document.getElementById("launchFireworksBtn");
+                (() => {
+                    const volumeSlider = document.getElementById("volumeSlider");
+                    const toggleSoundBtn = document.getElementById("toggleSoundBtn");
+                    const toggleTreeBtn = document.getElementById("toggleTreeBtn");
+                    const launchBtn = document.getElementById("launchFireworksBtn");
 
-            let soundOn = true;
-            let audioCtx = null;
+                    let soundOn = true;
+                    let audioCtx = null;
 
-            function getVolume() {
-                const v = volumeSlider ? parseFloat(volumeSlider.value) : 0.35;
-                return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.35;
-            }
-
-            function updateSoundLabel() {
-                if (!toggleSoundBtn) return;
-                const v = getVolume();
-                if (!soundOn || v === 0) {
-                    toggleSoundBtn.textContent = "Sound: OFF";
-                    toggleSoundBtn.classList.remove("active");
-                } else if (v < 0.65) {
-                    toggleSoundBtn.textContent = "Sound: Moderate";
-                    toggleSoundBtn.classList.add("active");
-                } else {
-                    toggleSoundBtn.textContent = "Sound: Loud";
-                    toggleSoundBtn.classList.add("active");
-                }
-            }
-
-            function ensureAudio() {
-                if (!soundOn || getVolume() <= 0) return null;
-                const Ctx = window.AudioContext || window.webkitAudioContext;
-                if (!Ctx) return null;
-                if (!audioCtx) audioCtx = new Ctx();
-                if (audioCtx.state === "suspended") {
-                    audioCtx.resume().catch(() => {});
-                }
-                return audioCtx;
-            }
-
-            function playLaunchWhistle(delaySec = 0, duration = 0.45) {
-                const ctx = ensureAudio();
-                if (!ctx) return;
-                const vol = getVolume();
-                const t = ctx.currentTime + delaySec;
-
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = "sine";
-                osc.frequency.setValueAtTime(340, t);
-                osc.frequency.exponentialRampToValueAtTime(1650, t + duration);
-
-                gain.gain.setValueAtTime(0.0001, t);
-                gain.gain.linearRampToValueAtTime(Math.min(0.09, vol * 0.14), t + 0.06);
-                gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start(t);
-                osc.stop(t + duration + 0.02);
-            }
-
-            function playRealExplosion(delaySec = 0, scale = 1) {
-                const ctx = ensureAudio();
-                if (!ctx) return;
-                const vol = getVolume();
-                const t = ctx.currentTime + delaySec;
-
-                const subOsc = ctx.createOscillator();
-                const subGain = ctx.createGain();
-                subOsc.type = "triangle";
-                subOsc.frequency.setValueAtTime(145 * scale, t);
-                subOsc.frequency.exponentialRampToValueAtTime(34, t + 0.35);
-                subGain.gain.setValueAtTime(Math.min(0.55, vol * 0.75), t);
-                subGain.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
-                subOsc.connect(subGain);
-                subGain.connect(ctx.destination);
-                subOsc.start(t);
-                subOsc.stop(t + 0.4);
-
-                const len = Math.floor(ctx.sampleRate * 0.95);
-                const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-                const data = buf.getChannelData(0);
-                for (let i = 0; i < len; i++) {
-                    const p = i / len;
-                    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - p, 2.1);
-                }
-                const noise = ctx.createBufferSource();
-                noise.buffer = buf;
-
-                const lp = ctx.createBiquadFilter();
-                lp.type = "lowpass";
-                lp.frequency.setValueAtTime(2400, t);
-                lp.frequency.exponentialRampToValueAtTime(220, t + 0.9);
-
-                const nGain = ctx.createGain();
-                nGain.gain.setValueAtTime(Math.min(0.65, vol * 0.85), t);
-                nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
-
-                noise.connect(lp);
-                lp.connect(nGain);
-                nGain.connect(ctx.destination);
-                noise.start(t);
-
-                for (let i = 0; i < 11; i++) {
-                    const ct = t + 0.16 + Math.random() * 0.55;
-                    const cLen = Math.floor(ctx.sampleRate * 0.035);
-                    const cBuf = ctx.createBuffer(1, cLen, ctx.sampleRate);
-                    const cData = cBuf.getChannelData(0);
-                    for (let k = 0; k < cLen; k++) {
-                        cData[k] = (Math.random() * 2 - 1) * Math.exp(-k / (cLen * 0.25));
+                    function getVolume() {
+                        const v = volumeSlider ? parseFloat(volumeSlider.value) : 0.35;
+                        return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.35;
                     }
-                    const src = ctx.createBufferSource();
-                    src.buffer = cBuf;
-                    const g = ctx.createGain();
-                    g.gain.setValueAtTime(Math.min(0.26, vol * 0.35), ct);
-                    g.gain.exponentialRampToValueAtTime(0.001, ct + 0.035);
-                    src.connect(g);
-                    g.connect(ctx.destination);
-                    src.start(ct);
-                }
-            }
 
-            if (toggleSoundBtn) {
-                toggleSoundBtn.addEventListener("click", () => {
-                    soundOn = !soundOn;
-                    if (soundOn) ensureAudio();
+                    function updateSoundLabel() {
+                        if (!toggleSoundBtn) return;
+                        const v = getVolume();
+                        if (!soundOn || v === 0) {
+                            toggleSoundBtn.textContent = "Sound: OFF";
+                            toggleSoundBtn.classList.remove("active");
+                        } else if (v < 0.65) {
+                            toggleSoundBtn.textContent = "Sound: Moderate";
+                            toggleSoundBtn.classList.add("active");
+                        } else {
+                            toggleSoundBtn.textContent = "Sound: Loud";
+                            toggleSoundBtn.classList.add("active");
+                        }
+                    }
+
+                    function ensureAudio() {
+                        if (!soundOn || getVolume() <= 0) return null;
+                        const Ctx = window.AudioContext || window.webkitAudioContext;
+                        if (!Ctx) return null;
+                        if (!audioCtx) audioCtx = new Ctx();
+                        if (audioCtx.state === "suspended") {
+                            audioCtx.resume().catch(() => {});
+                        }
+                        return audioCtx;
+                    }
+
+                    function playLaunchWhistle(delaySec = 0, duration = 0.45) {
+                        const ctx = ensureAudio();
+                        if (!ctx) return;
+                        const vol = getVolume();
+                        const t = ctx.currentTime + delaySec;
+
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = "sine";
+                        osc.frequency.setValueAtTime(340, t);
+                        osc.frequency.exponentialRampToValueAtTime(1650, t + duration);
+
+                        gain.gain.setValueAtTime(0.0001, t);
+                        gain.gain.linearRampToValueAtTime(Math.min(0.09, vol * 0.14), t + 0.06);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(t);
+                        osc.stop(t + duration + 0.02);
+                    }
+
+                    function playRealExplosion(delaySec = 0, scale = 1) {
+                        const ctx = ensureAudio();
+                        if (!ctx) return;
+                        const vol = getVolume();
+                        const t = ctx.currentTime + delaySec;
+
+                        const subOsc = ctx.createOscillator();
+                        const subGain = ctx.createGain();
+                        subOsc.type = "triangle";
+                        subOsc.frequency.setValueAtTime(145 * scale, t);
+                        subOsc.frequency.exponentialRampToValueAtTime(34, t + 0.35);
+                        subGain.gain.setValueAtTime(Math.min(0.55, vol * 0.75), t);
+                        subGain.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+                        subOsc.connect(subGain);
+                        subGain.connect(ctx.destination);
+                        subOsc.start(t);
+                        subOsc.stop(t + 0.4);
+
+                        const len = Math.floor(ctx.sampleRate * 0.95);
+                        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+                        const data = buf.getChannelData(0);
+                        for (let i = 0; i < len; i++) {
+                            const p = i / len;
+                            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - p, 2.1);
+                        }
+                        const noise = ctx.createBufferSource();
+                        noise.buffer = buf;
+
+                        const lp = ctx.createBiquadFilter();
+                        lp.type = "lowpass";
+                        lp.frequency.setValueAtTime(2400, t);
+                        lp.frequency.exponentialRampToValueAtTime(220, t + 0.9);
+
+                        const nGain = ctx.createGain();
+                        nGain.gain.setValueAtTime(Math.min(0.65, vol * 0.85), t);
+                        nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
+
+                        noise.connect(lp);
+                        lp.connect(nGain);
+                        nGain.connect(ctx.destination);
+                        noise.start(t);
+
+                        for (let i = 0; i < 11; i++) {
+                            const ct = t + 0.16 + Math.random() * 0.55;
+                            const cLen = Math.floor(ctx.sampleRate * 0.035);
+                            const cBuf = ctx.createBuffer(1, cLen, ctx.sampleRate);
+                            const cData = cBuf.getChannelData(0);
+                            for (let k = 0; k < cLen; k++) {
+                                cData[k] = (Math.random() * 2 - 1) * Math.exp(-k / (cLen * 0.25));
+                            }
+                            const src = ctx.createBufferSource();
+                            src.buffer = cBuf;
+                            const g = ctx.createGain();
+                            g.gain.setValueAtTime(Math.min(0.26, vol * 0.35), ct);
+                            g.gain.exponentialRampToValueAtTime(0.001, ct + 0.035);
+                            src.connect(g);
+                            g.connect(ctx.destination);
+                            src.start(ct);
+                        }
+                    }
+
+                    if (toggleSoundBtn) {
+                        toggleSoundBtn.addEventListener("click", () => {
+                            soundOn = !soundOn;
+                            if (soundOn) ensureAudio();
+                            updateSoundLabel();
+                        });
+                    }
+                    if (volumeSlider) volumeSlider.addEventListener("input", updateSoundLabel);
+                    if (toggleTreeBtn) {
+                        toggleTreeBtn.addEventListener("click", () => {
+                            const isLit = document.body.classList.toggle("tree-lit");
+                            toggleTreeBtn.classList.toggle("active", isLit);
+                            toggleTreeBtn.textContent = isLit ? "Tree Lights: ON" : "Tree Lights: OFF";
+                        });
+                    }
                     updateSoundLabel();
-                });
-            }
-            if (volumeSlider) volumeSlider.addEventListener("input", updateSoundLabel);
-            if (toggleTreeBtn) {
-                toggleTreeBtn.addEventListener("click", () => {
-                    const isLit = document.body.classList.toggle("tree-lit");
-                    toggleTreeBtn.classList.toggle("active", isLit);
-                    toggleTreeBtn.textContent = isLit ? "Tree Lights: ON" : "Tree Lights: OFF";
-                });
-            }
-            updateSoundLabel();
 
-            const bgCanvas = document.getElementById("bg-scene-canvas");
-            const bgCtx = bgCanvas ? bgCanvas.getContext("2d") : null;
-            const customBgImg = new Image();
-            let hasCustomBg = false;
-            customBgImg.onload = () => { hasCustomBg = true; };
-            customBgImg.src = "winter-cabin-bg.jpg";
+                    const bgCanvas = document.getElementById("bg-scene-canvas");
+                    const bgCtx = bgCanvas ? bgCanvas.getContext("2d") : null;
+                    const customBgImg = new Image();
+                    let hasCustomBg = false;
+                    customBgImg.onload = () => { hasCustomBg = true; };
+                    customBgImg.src = "new year.jpg";
 
-            const fxCanvas = document.getElementById("fx-canvas");
-            const fxCtx = fxCanvas ? fxCanvas.getContext("2d") : null;
-            let viewW = window.innerWidth;
-            let viewH = window.innerHeight;
+                    const fxCanvas = document.getElementById("fx-canvas");
+                    const fxCtx = fxCanvas ? fxCanvas.getContext("2d") : null;
+                    let viewW = window.innerWidth;
+                    let viewH = window.innerHeight;
 
-            function resizeCanvases() {
-                const dpr = Math.min(window.devicePixelRatio || 1, 2);
-                viewW = window.innerWidth;
-                viewH = window.innerHeight;
+                    function resizeCanvases() {
+                        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                        viewW = window.innerWidth;
+                        viewH = window.innerHeight;
 
-                if (bgCanvas && bgCtx) {
-                    bgCanvas.width = Math.floor(viewW * dpr);
-                    bgCanvas.height = Math.floor(viewH * dpr);
-                    bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                }
-                if (fxCanvas && fxCtx) {
-                    fxCanvas.width = Math.floor(viewW * dpr);
-                    fxCanvas.height = Math.floor(viewH * dpr);
-                    fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                }
-            }
-            resizeCanvases();
-            window.addEventListener("resize", resizeCanvases);
+                        if (bgCanvas && bgCtx) {
+                            bgCanvas.width = Math.floor(viewW * dpr);
+                            bgCanvas.height = Math.floor(viewH * dpr);
+                            bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                        }
+                        if (fxCanvas && fxCtx) {
+                            fxCanvas.width = Math.floor(viewW * dpr);
+                            fxCanvas.height = Math.floor(viewH * dpr);
+                            fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                        }
+                    }
+                    resizeCanvases();
+                    window.addEventListener("resize", resizeCanvases);
 
-            function drawSoftPineLayer(ctx, baseY, count, minH, maxH, baseW, color, snowAlpha, seedOffset) {
-                for (let i = 0; i < count; i++) {
-                    const n1 = Math.sin(i * 19.31 + seedOffset) * 43758.5453;
-                    const r1 = n1 - Math.floor(n1);
-                    const n2 = Math.sin(i * 91.77 + seedOffset) * 43758.5453;
-                    const r2 = n2 - Math.floor(n2);
+                    function drawSoftPineLayer(ctx, baseY, count, minH, maxH, baseW, color, snowAlpha, seedOffset) {
+                        for (let i = 0; i < count; i++) {
+                            const n1 = Math.sin(i * 19.31 + seedOffset) * 43758.5453;
+                            const r1 = n1 - Math.floor(n1);
+                            const n2 = Math.sin(i * 91.77 + seedOffset) * 43758.5453;
+                            const r2 = n2 - Math.floor(n2);
 
-                    const x = (i / Math.max(1, count - 1)) * viewW + (r1 - 0.5) * 48;
-                    const h = minH + r2 * (maxH - minH);
-                    const w = baseW * (0.76 + r1 * 0.52);
+                            const x = (i / Math.max(1, count - 1)) * viewW + (r1 - 0.5) * 48;
+                            const h = minH + r2 * (maxH - minH);
+                            const w = baseW * (0.76 + r1 * 0.52);
 
-                    ctx.fillStyle = "#3a261b";
-                    ctx.fillRect(x - w * 0.06, baseY - h * 0.16, w * 0.12, h * 0.22);
+                            ctx.fillStyle = "#3a261b";
+                            ctx.fillRect(x - w * 0.06, baseY - h * 0.16, w * 0.12, h * 0.22);
 
-                    const tiers = 7;
-                    for (let t = 0; t < tiers; t++) {
-                        const p = t / (tiers - 1);
-                        const topY = baseY - h + p * h * 0.72;
-                        const botY = topY + (h / tiers) * 1.9;
-                        const hw = w * (0.12 + p * 0.88);
+                            const tiers = 7;
+                            for (let t = 0; t < tiers; t++) {
+                                const p = t / (tiers - 1);
+                                const topY = baseY - h + p * h * 0.72;
+                                const botY = topY + (h / tiers) * 1.9;
+                                const hw = w * (0.12 + p * 0.88);
 
-                        const grad = ctx.createLinearGradient(x, topY, x, botY);
-                        grad.addColorStop(0, "#3b7554");
-                        grad.addColorStop(0.55, color);
-                        grad.addColorStop(1, "#123322");
+                                const grad = ctx.createLinearGradient(x, topY, x, botY);
+                                grad.addColorStop(0, "#3b7554");
+                                grad.addColorStop(0.55, color);
+                                grad.addColorStop(1, "#123322");
 
-                        ctx.fillStyle = grad;
+                                ctx.fillStyle = grad;
+                                ctx.beginPath();
+                                ctx.moveTo(x, topY);
+                                ctx.bezierCurveTo(x - hw * 0.45, topY + (botY - topY) * 0.45, x - hw * 1.05, botY - 4, x - hw, botY);
+                                ctx.quadraticCurveTo(x, botY - hw * 0.12, x + hw, botY);
+                                ctx.bezierCurveTo(x + hw * 1.05, botY - 4, x + hw * 0.45, topY + (botY - topY) * 0.45, x, topY);
+                                ctx.closePath();
+                                ctx.fill();
+
+                                if (snowAlpha > 0 && t % 2 === 0) {
+                                    ctx.strokeStyle = `rgba(241, 248, 255, ${snowAlpha * (0.45 + p * 0.45)})`;
+                                    ctx.lineWidth = Math.max(1.4, w * 0.05);
+                                    ctx.beginPath();
+                                    ctx.moveTo(x - hw * 0.72, botY - 2);
+                                    ctx.quadraticCurveTo(x - hw * 0.25, botY - 7, x, botY - 4);
+                                    ctx.moveTo(x + hw * 0.72, botY - 2);
+                                    ctx.quadraticCurveTo(x + hw * 0.25, botY - 7, x, botY - 4);
+                                    ctx.stroke();
+                                }
+                            }
+                        }
+                    }
+
+                    function drawStandaloneDecoratedTree(ctx, x, baseY, h, nowSec) {
+                        ctx.save();
+
+                        const glow = ctx.createRadialGradient(x, baseY - h * 0.45, 10, x, baseY - h * 0.45, h * 0.72);
+                        glow.addColorStop(0, "rgba(255, 224, 130, 0.24)");
+                        glow.addColorStop(1, "rgba(255, 224, 130, 0)");
+                        ctx.fillStyle = glow;
                         ctx.beginPath();
-                        ctx.moveTo(x, topY);
-                        ctx.bezierCurveTo(x - hw * 0.45, topY + (botY - topY) * 0.45, x - hw * 1.05, botY - 4, x - hw, botY);
-                        ctx.quadraticCurveTo(x, botY - hw * 0.12, x + hw, botY);
-                        ctx.bezierCurveTo(x + hw * 1.05, botY - 4, x + hw * 0.45, topY + (botY - topY) * 0.45, x, topY);
+                        ctx.arc(x, baseY - h * 0.45, h * 0.72, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = "rgba(232, 245, 255, 0.92)";
+                        ctx.beginPath();
+                        ctx.ellipse(x, baseY + 6, h * 0.36, 16, 0, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = "#4d2c19";
+                        ctx.fillRect(x - h * 0.055, baseY - h * 0.14, h * 0.11, h * 0.18);
+
+                        const tiers = 5;
+                        for (let t = 0; t < tiers; t++) {
+                            const p = t / tiers;
+                            const topY = baseY - h + p * h * 0.66;
+                            const botY = topY + h * 0.28;
+                            const hw = h * (0.13 + (t + 1) * 0.072);
+
+                            const grad = ctx.createLinearGradient(x, topY, x, botY);
+                            grad.addColorStop(0, "#38a169");
+                            grad.addColorStop(0.55, "#1b6b43");
+                            grad.addColorStop(1, "#0c3822");
+
+                            ctx.fillStyle = grad;
+                            ctx.beginPath();
+                            ctx.moveTo(x, topY);
+                            ctx.lineTo(x - hw, botY);
+                            ctx.quadraticCurveTo(x, botY - hw * 0.14, x + hw, botY);
+                            ctx.closePath();
+                            ctx.fill();
+
+                            ctx.strokeStyle = "rgba(255, 224, 130, 0.85)";
+                            ctx.lineWidth = 2.2;
+                            ctx.beginPath();
+                            ctx.quadraticCurveTo(x, botY + 3, x + hw * 0.78, botY - 8);
+                            ctx.stroke();
+
+                            const colors = ["#ff595e", "#ffca3a", "#1982c4", "#ff924c", "#c77dff"];
+                            for (let b = -3; b <= 3; b++) {
+                                const bx = x + b * hw * 0.24;
+                                const by = botY - 10 - Math.abs(b) * 2.2;
+                                const pulse = 0.65 + 0.35 * Math.sin(nowSec * 4.2 + t * 1.9 + b);
+                                ctx.save();
+                                ctx.globalAlpha = pulse;
+                                ctx.fillStyle = colors[(t * 2 + Math.abs(b)) % colors.length];
+                                ctx.beginPath();
+                                ctx.arc(bx, by, 5.2, 0, Math.PI * 2);
+                                ctx.fill();
+                                ctx.restore();
+                            }
+                        }
+
+                        ctx.fillStyle = "#ffe066";
+                        ctx.beginPath();
+                        for (let i = 0; i < 10; i++) {
+                            const rad = (Math.PI * i) / 5 - Math.PI / 2;
+                            const r = i % 2 === 0 ? 17 : 7;
+                            const px = x + Math.cos(rad) * r;
+                            const py = (baseY - h - 8) + Math.sin(rad) * r;
+                            if (i === 0) ctx.moveTo(px, py);
+                            else ctx.lineTo(px, py);
+                        }
                         ctx.closePath();
                         ctx.fill();
 
-                        if (snowAlpha > 0 && t % 2 === 0) {
-                            ctx.strokeStyle = `rgba(241, 248, 255, ${snowAlpha * (0.45 + p * 0.45)})`;
-                            ctx.lineWidth = Math.max(1.4, w * 0.05);
-                            ctx.beginPath();
-                            ctx.moveTo(x - hw * 0.72, botY - 2);
-                            ctx.quadraticCurveTo(x - hw * 0.25, botY - 7, x, botY - 4);
-                            ctx.moveTo(x + hw * 0.72, botY - 2);
-                            ctx.quadraticCurveTo(x + hw * 0.25, botY - 7, x, botY - 4);
-                            ctx.stroke();
-                        }
-                    }
-                }
-            }
+                        const gifts = [
+                            { gx: x - 46, gy: baseY - 10, w: 24, h: 20, box: "#e63946", rib: "#ffd166" },
+                            { gx: x - 14, gy: baseY - 6,  w: 22, h: 16, box: "#2a9d8f", rib: "#fff3b0" },
+                            { gx: x + 22, gy: baseY - 12, w: 28, h: 22, box: "#3a86ff", rib: "#ffbe0b" }
+                        ];
+                        gifts.forEach(g => {
+                            ctx.fillStyle = g.box;
+                            ctx.fillRect(g.gx, g.gy, g.w, g.h);
+                            ctx.fillStyle = g.rib;
+                            ctx.fillRect(g.gx + g.w * 0.43, g.gy, g.w * 0.14, g.h);
+                            ctx.fillRect(g.gx, g.gy + g.h * 0.42, g.w, g.h * 0.16);
+                        });
 
-            function drawStandaloneDecoratedTree(ctx, x, baseY, h, nowSec) {
-                ctx.save();
-
-                const glow = ctx.createRadialGradient(x, baseY - h * 0.45, 10, x, baseY - h * 0.45, h * 0.72);
-                glow.addColorStop(0, "rgba(255, 224, 130, 0.24)");
-                glow.addColorStop(1, "rgba(255, 224, 130, 0)");
-                ctx.fillStyle = glow;
-                ctx.beginPath();
-                ctx.arc(x, baseY - h * 0.45, h * 0.72, 0, Math.PI * 2);
-                ctx.fill();
-
-                ctx.fillStyle = "rgba(232, 245, 255, 0.92)";
-                ctx.beginPath();
-                ctx.ellipse(x, baseY + 6, h * 0.36, 16, 0, 0, Math.PI * 2);
-                ctx.fill();
-
-                ctx.fillStyle = "#4d2c19";
-                ctx.fillRect(x - h * 0.055, baseY - h * 0.14, h * 0.11, h * 0.18);
-
-                const tiers = 5;
-                for (let t = 0; t < tiers; t++) {
-                    const p = t / tiers;
-                    const topY = baseY - h + p * h * 0.66;
-                    const botY = topY + h * 0.28;
-                    const hw = h * (0.13 + (t + 1) * 0.072);
-
-                    const grad = ctx.createLinearGradient(x, topY, x, botY);
-                    grad.addColorStop(0, "#38a169");
-                    grad.addColorStop(0.55, "#1b6b43");
-                    grad.addColorStop(1, "#0c3822");
-
-                    ctx.fillStyle = grad;
-                    ctx.beginPath();
-                    ctx.moveTo(x, topY);
-                    ctx.lineTo(x - hw, botY);
-                    ctx.quadraticCurveTo(x, botY - hw * 0.14, x + hw, botY);
-                    ctx.closePath();
-                    ctx.fill();
-
-                    ctx.strokeStyle = "rgba(255, 224, 130, 0.85)";
-                    ctx.lineWidth = 2.2;
-                    ctx.beginPath();
-                    ctx.quadraticCurveTo(x, botY + 3, x + hw * 0.78, botY - 8);
-                    ctx.stroke();
-
-                    const colors = ["#ff595e", "#ffca3a", "#1982c4", "#ff924c", "#c77dff"];
-                    for (let b = -3; b <= 3; b++) {
-                        const bx = x + b * hw * 0.24;
-                        const by = botY - 10 - Math.abs(b) * 2.2;
-                        const pulse = 0.65 + 0.35 * Math.sin(nowSec * 4.2 + t * 1.9 + b);
-                        ctx.save();
-                        ctx.globalAlpha = pulse;
-                        ctx.fillStyle = colors[(t * 2 + Math.abs(b)) % colors.length];
-                        ctx.beginPath();
-                        ctx.arc(bx, by, 5.2, 0, Math.PI * 2);
-                        ctx.fill();
                         ctx.restore();
                     }
-                }
 
-                ctx.fillStyle = "#ffe066";
-                ctx.beginPath();
-                for (let i = 0; i < 10; i++) {
-                    const rad = (Math.PI * i) / 5 - Math.PI / 2;
-                    const r = i % 2 === 0 ? 17 : 7;
-                    const px = x + Math.cos(rad) * r;
-                    const py = (baseY - h - 8) + Math.sin(rad) * r;
-                    if (i === 0) ctx.moveTo(px, py);
-                    else ctx.lineTo(px, py);
-                }
-                ctx.closePath();
-                ctx.fill();
+                    function drawThreeKidsWithToys(ctx, cx, groundY, nowSec) {
+                        const kids = [
+                            { dx: -95, coat: "#ef4444", hat: "#b91c1c", toy: "#fbbf24" },
+                            { dx: -15, coat: "#3b82f6", hat: "#1d4ed8", toy: "#fb7185" },
+                            { dx: 68,  coat: "#10b981", hat: "#047857", toy: "#f59e0b" }
+                        ];
 
-                const gifts = [
-                    { gx: x - 46, gy: baseY - 10, w: 24, h: 20, box: "#e63946", rib: "#ffd166" },
-                    { gx: x - 14, gy: baseY - 6,  w: 22, h: 16, box: "#2a9d8f", rib: "#fff3b0" },
-                    { gx: x + 22, gy: baseY - 12, w: 28, h: 22, box: "#3a86ff", rib: "#ffbe0b" }
-                ];
-                gifts.forEach(g => {
-                    ctx.fillStyle = g.box;
-                    ctx.fillRect(g.gx, g.gy, g.w, g.h);
-                    ctx.fillStyle = g.rib;
-                    ctx.fillRect(g.gx + g.w * 0.43, g.gy, g.w * 0.14, g.h);
-                    ctx.fillRect(g.gx, g.gy + g.h * 0.42, g.w, g.h * 0.16);
-                });
+                        kids.forEach((k, i) => {
+                            const x = cx + k.dx;
+                            const bob = Math.sin(nowSec * 3.2 + i * 1.8) * 3;
+                            const y = groundY + bob;
 
-                ctx.restore();
-            }
+                            ctx.save();
+                            ctx.fillStyle = k.coat;
+                            ctx.beginPath();
+                            ctx.roundRect(x - 11, y - 24, 22, 24, 7);
+                            ctx.fill();
 
-            function drawThreeKidsWithToys(ctx, cx, groundY, nowSec) {
-                const kids = [
-                    { dx: -95, coat: "#ef4444", hat: "#b91c1c", toy: "#fbbf24" },
-                    { dx: -15, coat: "#3b82f6", hat: "#1d4ed8", toy: "#fb7185" },
-                    { dx: 68,  coat: "#10b981", hat: "#047857", toy: "#f59e0b" }
-                ];
+                            ctx.fillStyle = "#ffe0bd";
+                            ctx.beginPath();
+                            ctx.arc(x, y - 32, 9, 0, Math.PI * 2);
+                            ctx.fill();
 
-                kids.forEach((k, i) => {
-                    const x = cx + k.dx;
-                    const bob = Math.sin(nowSec * 3.2 + i * 1.8) * 3;
-                    const y = groundY + bob;
+                            ctx.fillStyle = k.hat;
+                            ctx.beginPath();
+                            ctx.arc(x, y - 36, 9, Math.PI, 0);
+                            ctx.fill();
 
-                    ctx.save();
-                    ctx.fillStyle = k.coat;
-                    ctx.beginPath();
-                    ctx.roundRect(x - 11, y - 24, 22, 24, 7);
-                    ctx.fill();
+                            ctx.fillStyle = k.toy;
+                            ctx.fillRect(x + 9, y - 16, 10, 10);
+                            ctx.restore();
+                        });
+                    }
 
-                    ctx.fillStyle = "#ffe0bd";
-                    ctx.beginPath();
-                    ctx.arc(x, y - 32, 9, 0, Math.PI * 2);
-                    ctx.fill();
+                    const smokePuffs = Array.from({ length: 14 }, (_, i) => ({
+                        t: i / 14,
+                        drift: (Math.random() - 0.5) * 28,
+                        r: 8 + Math.random() * 14
+                    }));
 
-                    ctx.fillStyle = k.hat;
-                    ctx.beginPath();
-                    ctx.arc(x, y - 36, 9, Math.PI, 0);
-                    ctx.fill();
+                    function renderCabinBackground(nowSec) {
+                        if (!bgCanvas || !bgCtx) return;
 
-                    ctx.fillStyle = k.toy;
-                    ctx.fillRect(x + 9, y - 16, 10, 10);
-                    ctx.restore();
-                });
-            }
+                        if (hasCustomBg) {
+                            bgCtx.clearRect(0, 0, viewW, viewH);
+                            const scale = Math.max(viewW / customBgImg.width, viewH / customBgImg.height);
+                            const dw = customBgImg.width * scale;
+                            const dh = customBgImg.height * scale;
+                            bgCtx.drawImage(customBgImg, (viewW - dw) * 0.5, (viewH - dh) * 0.5, dw, dh);
+                            return;
+                        }
 
-            const smokePuffs = Array.from({ length: 14 }, (_, i) => ({
-                t: i / 14,
-                drift: (Math.random() - 0.5) * 28,
-                r: 8 + Math.random() * 14
-            }));
+                        const sky = bgCtx.createLinearGradient(0, 0, 0, viewH);
+                        sky.addColorStop(0, "#244769");
+                        sky.addColorStop(0.42, "#3f6e99");
+                        sky.addColorStop(0.76, "#7aa4c7");
+                        sky.addColorStop(1, "#35536b");
+                        bgCtx.fillStyle = sky;
+                        bgCtx.fillRect(0, 0, viewW, viewH);
 
-            function renderCabinBackground(nowSec) {
-                if (!bgCanvas || !bgCtx) return;
+                        const horizonY = viewH * 0.68;
 
-                if (hasCustomBg) {
-                    bgCtx.clearRect(0, 0, viewW, viewH);
-                    const scale = Math.max(viewW / customBgImg.width, viewH / customBgImg.height);
-                    const dw = customBgImg.width * scale;
-                    const dh = customBgImg.height * scale;
-                    bgCtx.drawImage(customBgImg, (viewW - dw) * 0.5, (viewH - dh) * 0.5, dw, dh);
-                    return;
-                }
+                        drawSoftPineLayer(bgCtx, horizonY - 8, 28, 90, 165, 44, "#275e41", 0.45, 2.4);
+                        drawSoftPineLayer(bgCtx, horizonY + 18, 22, 130, 225, 62, "#1c4a32", 0.62, 6.8);
 
-                const sky = bgCtx.createLinearGradient(0, 0, 0, viewH);
-                sky.addColorStop(0, "#244769");
-                sky.addColorStop(0.42, "#3f6e99");
-                sky.addColorStop(0.76, "#7aa4c7");
-                sky.addColorStop(1, "#35536b");
-                bgCtx.fillStyle = sky;
-                bgCtx.fillRect(0, 0, viewW, viewH);
+                        const snowGrad = bgCtx.createLinearGradient(0, horizonY - 6, 0, viewH);
+                        snowGrad.addColorStop(0, "#edf5fc");
+                        snowGrad.addColorStop(0.42, "#c6daea");
+                        snowGrad.addColorStop(1, "#5d7d96");
+                        bgCtx.fillStyle = snowGrad;
+                        bgCtx.beginPath();
+                        bgCtx.moveTo(0, horizonY + 32);
+                        bgCtx.bezierCurveTo(viewW * 0.25, horizonY + 4, viewW * 0.55, horizonY + 54, viewW, horizonY + 16);
+                        bgCtx.lineTo(viewW, viewH);
+                        bgCtx.lineTo(0, viewH);
+                        bgCtx.closePath();
+                        bgCtx.fill();
 
-                const horizonY = viewH * 0.68;
+                        const cabinX = viewW * 0.5;
+                        const cabinY = horizonY + 30;
+                        const cw = Math.min(250, Math.max(165, viewW * 0.22));
+                        const ch = cw * 0.56;
 
-                drawSoftPineLayer(bgCtx, horizonY - 8, 28, 90, 165, 44, "#275e41", 0.45, 2.4);
-                drawSoftPineLayer(bgCtx, horizonY + 18, 22, 130, 225, 62, "#1c4a32", 0.62, 6.8);
+                        const chimX = cabinX + cw * 0.28;
+                        const chimY = cabinY - ch * 1.24;
+                        bgCtx.fillStyle = "#6c6763";
+                        bgCtx.fillRect(chimX - 10, chimY, 20, ch * 0.56);
 
-                const snowGrad = bgCtx.createLinearGradient(0, horizonY - 6, 0, viewH);
-                snowGrad.addColorStop(0, "#edf5fc");
-                snowGrad.addColorStop(0.42, "#c6daea");
-                snowGrad.addColorStop(1, "#5d7d96");
-                bgCtx.fillStyle = snowGrad;
-                bgCtx.beginPath();
-                bgCtx.moveTo(0, horizonY + 32);
-                bgCtx.bezierCurveTo(viewW * 0.25, horizonY + 4, viewW * 0.55, horizonY + 54, viewW, horizonY + 16);
-                bgCtx.lineTo(viewW, viewH);
-                bgCtx.lineTo(0, viewH);
-                bgCtx.closePath();
-                bgCtx.fill();
+                        for (const p of smokePuffs) {
+                            const prog = (p.t + nowSec * 0.04) % 1;
+                            const sx = chimX + Math.sin(prog * 4 + p.drift) * 14 + prog * 24;
+                            const sy = chimY - prog * 110;
+                            bgCtx.fillStyle = `rgba(245, 250, 255, ${(1 - prog) * 0.22})`;
+                            bgCtx.beginPath();
+                            bgCtx.arc(sx, sy, p.r * (0.65 + prog), 0, Math.PI * 2);
+                            bgCtx.fill();
+                        }
 
-                const cabinX = viewW * 0.5;
-                const cabinY = horizonY + 30;
-                const cw = Math.min(250, Math.max(165, viewW * 0.22));
-                const ch = cw * 0.56;
+                        bgCtx.fillStyle = "#5a3b26";
+                        bgCtx.fillRect(cabinX - cw * 0.5, cabinY - ch * 0.52, cw, ch * 0.72);
+                        bgCtx.strokeStyle = "rgba(38, 22, 12, 0.5)";
+                        bgCtx.lineWidth = 2;
+                        for (let ly = cabinY - ch * 0.44; ly < cabinY + ch * 0.18; ly += 9) {
+                            bgCtx.beginPath();
+                            bgCtx.moveTo(cabinX - cw * 0.5, ly);
+                            bgCtx.lineTo(cabinX + cw * 0.5, ly);
+                            bgCtx.stroke();
+                        }
 
-                const chimX = cabinX + cw * 0.28;
-                const chimY = cabinY - ch * 1.24;
-                bgCtx.fillStyle = "#6c6763";
-                bgCtx.fillRect(chimX - 10, chimY, 20, ch * 0.56);
+                        bgCtx.fillStyle = "#362821";
+                        bgCtx.beginPath();
+                        bgCtx.moveTo(cabinX - cw * 0.65, cabinY - ch * 0.46);
+                        bgCtx.lineTo(cabinX, cabinY - ch * 1.16);
+                        bgCtx.lineTo(cabinX + cw * 0.65, cabinY - ch * 0.46);
+                        bgCtx.closePath();
+                        bgCtx.fill();
 
-                for (const p of smokePuffs) {
-                    const prog = (p.t + nowSec * 0.04) % 1;
-                    const sx = chimX + Math.sin(prog * 4 + p.drift) * 14 + prog * 24;
-                    const sy = chimY - prog * 110;
-                    bgCtx.fillStyle = `rgba(245, 250, 255, ${(1 - prog) * 0.22})`;
-                    bgCtx.beginPath();
-                    bgCtx.arc(sx, sy, p.r * (0.65 + prog), 0, Math.PI * 2);
-                    bgCtx.fill();
-                }
+                        bgCtx.fillStyle = "#f4f9ff";
+                        bgCtx.beginPath();
+                        bgCtx.moveTo(cabinX - cw * 0.67, cabinY - ch * 0.44);
+                        bgCtx.lineTo(cabinX, cabinY - ch * 1.18);
+                        bgCtx.lineTo(cabinX + cw * 0.67, cabinY - ch * 0.44);
+                        bgCtx.lineTo(cabinX + cw * 0.48, cabinY - ch * 0.44);
+                        bgCtx.lineTo(cabinX, cabinY - ch * 0.96);
+                        bgCtx.lineTo(cabinX - cw * 0.48, cabinY - ch * 0.44);
+                        bgCtx.closePath();
+                        bgCtx.fill();
 
-                bgCtx.fillStyle = "#5a3b26";
-                bgCtx.fillRect(cabinX - cw * 0.5, cabinY - ch * 0.52, cw, ch * 0.72);
-                bgCtx.strokeStyle = "rgba(38, 22, 12, 0.5)";
-                bgCtx.lineWidth = 2;
-                for (let ly = cabinY - ch * 0.44; ly < cabinY + ch * 0.18; ly += 9) {
-                    bgCtx.beginPath();
-                    bgCtx.moveTo(cabinX - cw * 0.5, ly);
-                    bgCtx.lineTo(cabinX + cw * 0.5, ly);
-                    bgCtx.stroke();
-                }
+                        const winW = cw * 0.15;
+                        const winH = ch * 0.22;
+                        for (const wx of [cabinX - cw * 0.31, cabinX + cw * 0.16]) {
+                            const wy = cabinY - ch * 0.31;
+                            bgCtx.fillStyle = "rgba(255, 212, 118, 0.32)";
+                            bgCtx.beginPath();
+                            bgCtx.arc(wx + winW * 0.5, wy + winH * 0.5, winW * 1.7, 0, Math.PI * 2);
+                            bgCtx.fill();
 
-                bgCtx.fillStyle = "#362821";
-                bgCtx.beginPath();
-                bgCtx.moveTo(cabinX - cw * 0.65, cabinY - ch * 0.46);
-                bgCtx.lineTo(cabinX, cabinY - ch * 1.16);
-                bgCtx.lineTo(cabinX + cw * 0.65, cabinY - ch * 0.46);
-                bgCtx.closePath();
-                bgCtx.fill();
+                            bgCtx.fillStyle = "#ffd166";
+                            bgCtx.fillRect(wx, wy, winW, winH);
+                            bgCtx.strokeStyle = "#362215";
+                            bgCtx.lineWidth = 1.6;
+                            bgCtx.strokeRect(wx, wy, winW, winH);
+                        }
 
-                bgCtx.fillStyle = "#f4f9ff";
-                bgCtx.beginPath();
-                bgCtx.moveTo(cabinX - cw * 0.67, cabinY - ch * 0.44);
-                bgCtx.lineTo(cabinX, cabinY - ch * 1.18);
-                bgCtx.lineTo(cabinX + cw * 0.67, cabinY - ch * 0.44);
-                bgCtx.lineTo(cabinX + cw * 0.48, cabinY - ch * 0.44);
-                bgCtx.lineTo(cabinX, cabinY - ch * 0.96);
-                bgCtx.lineTo(cabinX - cw * 0.48, cabinY - ch * 0.44);
-                bgCtx.closePath();
-                bgCtx.fill();
+                        drawSoftPineLayer(bgCtx, viewH * 1.0, 14, 175, 290, 76, "#163d28", 0.72, 11.2);
 
-                const winW = cw * 0.15;
-                const winH = ch * 0.22;
-                for (const wx of [cabinX - cw * 0.31, cabinX + cw * 0.16]) {
-                    const wy = cabinY - ch * 0.31;
-                    bgCtx.fillStyle = "rgba(255, 212, 118, 0.32)";
-                    bgCtx.beginPath();
-                    bgCtx.arc(wx + winW * 0.5, wy + winH * 0.5, winW * 1.7, 0, Math.PI * 2);
-                    bgCtx.fill();
+                        const treeX = viewW * 0.78;
+                        const treeBaseY = viewH * 0.76;
+                        const treeH = Math.min(280, Math.max(170, viewH * 0.34));
+                        drawStandaloneDecoratedTree(bgCtx, treeX, treeBaseY, treeH, nowSec);
+                        drawThreeKidsWithToys(bgCtx, treeX - 18, treeBaseY + 34, nowSec);
+                    }
 
-                    bgCtx.fillStyle = "#ffd166";
-                    bgCtx.fillRect(wx, wy, winW, winH);
-                    bgCtx.strokeStyle = "#362215";
-                    bgCtx.lineWidth = 1.6;
-                    bgCtx.strokeRect(wx, wy, winW, winH);
-                }
+                    const snowFlakes = Array.from({ length: 110 }, () => ({
+                        x: Math.random(),
+                        y: Math.random(),
+                        r: Math.random() * 2.2 + 0.9,
+                        vy: Math.random() * 0.002 + 0.0008,
+                        drift: Math.random() * Math.PI * 2
+                    }));
 
-                drawSoftPineLayer(bgCtx, viewH * 1.0, 14, 175, 290, 76, "#163d28", 0.72, 11.2);
+                    const rockets = [];
+                    const sparks = [];
+                    const flashes = [];
 
-                const treeX = viewW * 0.78;
-                const treeBaseY = viewH * 0.76;
-                const treeH = Math.min(280, Math.max(170, viewH * 0.34));
-                drawStandaloneDecoratedTree(bgCtx, treeX, treeBaseY, treeH, nowSec);
-                drawThreeKidsWithToys(bgCtx, treeX - 18, treeBaseY + 34, nowSec);
-            }
+                    const PALETTES = [
+                        ["#fff7cc", "#ffd166", "#f59e0b", "#fb7185"],
+                        ["#e0f2fe", "#38bdf8", "#818cf8", "#f472b6"],
+                        ["#ecfdf5", "#34d399", "#fde047", "#38bdf8"],
+                        ["#fff1f2", "#fb7185", "#f59e0b", "#fef08a"]
+                    ];
 
-            const snowFlakes = Array.from({ length: 110 }, () => ({
-                x: Math.random(),
-                y: Math.random(),
-                r: Math.random() * 2.2 + 0.9,
-                vy: Math.random() * 0.002 + 0.0008,
-                drift: Math.random() * Math.PI * 2
-            }));
+                    function launchRocket(delayMs = 0) {
+                        setTimeout(() => {
+                            const startX = viewW * (0.14 + Math.random() * 0.72);
+                            const targetY = viewH * (0.14 + Math.random() * 0.28);
+                            const vx = (Math.random() - 0.5) * 1.4;
+                            const travelTime = 0.55 + Math.random() * 0.25;
+                            const vy = (targetY - viewH) / (travelTime * 60) - 2.2;
+                            const palette = PALETTES[Math.floor(Math.random() * PALETTES.length)];
 
-            const rockets = [];
-            const sparks = [];
-            const flashes = [];
+                            rockets.push({
+                                x: startX,
+                                y: viewH + 8,
+                                vx,
+                                vy,
+                                targetY,
+                                palette,
+                                trail: []
+                            });
+                            playLaunchWhistle(0, travelTime);
+                        }, delayMs);
+                    }
 
-            const PALETTES = [
-                ["#fff7cc", "#ffd166", "#f59e0b", "#fb7185"],
-                ["#e0f2fe", "#38bdf8", "#818cf8", "#f472b6"],
-                ["#ecfdf5", "#34d399", "#fde047", "#38bdf8"],
-                ["#fff1f2", "#fb7185", "#f59e0b", "#fef08a"]
-            ];
+                    function explodeShell(r) {
+                        flashes.push({ x: r.x, y: r.y, radius: 10, alpha: 0.55 });
+                        playRealExplosion(0, 0.88 + Math.random() * 0.28);
 
-            function launchRocket(delayMs = 0) {
-                setTimeout(() => {
-                    const startX = viewW * (0.14 + Math.random() * 0.72);
-                    const targetY = viewH * (0.14 + Math.random() * 0.28);
-                    const vx = (Math.random() - 0.5) * 1.4;
-                    const travelTime = 0.55 + Math.random() * 0.25;
-                    const vy = (targetY - viewH) / (travelTime * 60) - 2.2;
-                    const palette = PALETTES[Math.floor(Math.random() * PALETTES.length)];
+                        const count = 78;
+                        for (let i = 0; i < count; i++) {
+                            const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.14;
+                            const speed = (1.6 + Math.random() * 5.2) * (i % 4 === 0 ? 1.18 : 0.85);
+                            const color = r.palette[i % r.palette.length];
+                            sparks.push({
+                                x: r.x,
+                                y: r.y,
+                                vx: Math.cos(angle) * speed,
+                                vy: Math.sin(angle) * speed,
+                                prevX: r.x,
+                                prevY: r.y,
+                                life: 1,
+                                decay: 0.011 + Math.random() * 0.01,
+                                size: 1.5 + Math.random() * 2.1,
+                                color,
+                                drag: 0.972,
+                                gravity: 0.085,
+                                crackle: Math.random() > 0.72
+                            });
+                        }
+                    }
 
-                    rockets.push({
-                        x: startX,
-                        y: viewH + 8,
-                        vx,
-                        vy,
-                        targetY,
-                        palette,
-                        trail: []
-                    });
-                    playLaunchWhistle(0, travelTime);
-                }, delayMs);
-            }
+                    if (launchBtn) {
+                        launchBtn.addEventListener("click", () => {
+                            for (let i = 0; i < 6; i++) launchRocket(i * 220);
+                            setTimeout(() => {
+                                for (let i = 0; i < 4; i++) launchRocket(i * 260);
+                            }, 1450);
+                        });
+                    }
 
-            function explodeShell(r) {
-                flashes.push({ x: r.x, y: r.y, radius: 10, alpha: 0.55 });
-                playRealExplosion(0, 0.88 + Math.random() * 0.28);
+                    const POEM_THEMES = [
+                        { skyA: "#163a78", skyB: "#2563eb", glow: "#f5ca6b", accent: "#bae6fd" },
+                        { skyA: "#1f5396", skyB: "#38bdf8", glow: "#e0f2fe", accent: "#7dd3fc" },
+                        { skyA: "#145c47", skyB: "#238a6a", glow: "#fde047", accent: "#86efac" },
+                        { skyA: "#2b2f7a", skyB: "#4f46e5", glow: "#ffd166", accent: "#fde68a" },
+                        { skyA: "#1d5d8a", skyB: "#0891b2", glow: "#bae6fd", accent: "#e0f2fe" },
+                        { skyA: "#752d1d", skyB: "#d97706", glow: "#fde047", accent: "#fb923c" },
+                        { skyA: "#2a5448", skyB: "#3d8c77", glow: "#fde68a", accent: "#f59e0b" },
+                        { skyA: "#23528a", skyB: "#0d9488", glow: "#7dd3fc", accent: "#86efac" },
+                        { skyA: "#2c3a6e", skyB: "#7c3aed", glow: "#f5ca6b", accent: "#fff" },
+                        { skyA: "#5e3d20", skyB: "#b45309", glow: "#fde047", accent: "#fbbf24" },
+                        { skyA: "#702638", skyB: "#be123c", glow: "#fde68a", accent: "#fb7185" },
+                        { skyA: "#2e4673", skyB: "#3b7a9e", glow: "#fde047", accent: "#f59e0b" },
+                        { skyA: "#175a87", skyB: "#38bdf8", glow: "#fef08a", accent: "#e0f2fe" },
+                        { skyA: "#473770", skyB: "#8b5cf6", glow: "#f5ca6b", accent: "#fde68a" },
+                        { skyA: "#3c4673", skyB: "#64748b", glow: "#fde68a", accent: "#cbd5e1" },
+                        { skyA: "#73376e", skyB: "#f59e0b", glow: "#fef08a", accent: "#fff" }
+                    ];
 
-                const count = 78;
-                for (let i = 0; i < count; i++) {
-                    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.14;
-                    const speed = (1.6 + Math.random() * 5.2) * (i % 4 === 0 ? 1.18 : 0.85);
-                    const color = r.palette[i % r.palette.length];
-                    sparks.push({
-                        x: r.x,
-                        y: r.y,
-                        vx: Math.cos(angle) * speed,
-                        vy: Math.sin(angle) * speed,
-                        prevX: r.x,
-                        prevY: r.y,
-                        life: 1,
-                        decay: 0.011 + Math.random() * 0.01,
-                        size: 1.5 + Math.random() * 2.1,
-                        color,
-                        drag: 0.972,
-                        gravity: 0.085,
-                        crackle: Math.random() > 0.72
-                    });
-                }
-            }
+                    function drawHolidayVisual(canvas, index, side) {
+                        const ctx = canvas.getContext("2d");
+                        if (!ctx) return;
+                        const s = 154;
+                        canvas.width = s;
+                        canvas.height = s;
+                        const theme = POEM_THEMES[index % POEM_THEMES.length];
 
-            if (launchBtn) {
-                launchBtn.addEventListener("click", () => {
-                    for (let i = 0; i < 6; i++) launchRocket(i * 220);
-                    setTimeout(() => {
-                        for (let i = 0; i < 4; i++) launchRocket(i * 260);
-                    }, 1450);
-                });
-            }
+                        const grad = ctx.createLinearGradient(0, 0, s, s);
+                        grad.addColorStop(0, theme.skyA);
+                        grad.addColorStop(1, theme.skyB);
+                        ctx.fillStyle = grad;
+                        ctx.fillRect(0, 0, s, s);
 
-            const POEM_THEMES = [
-                { skyA: "#163a78", skyB: "#2563eb", glow: "#f5ca6b", accent: "#bae6fd" },
-                { skyA: "#1f5396", skyB: "#38bdf8", glow: "#e0f2fe", accent: "#7dd3fc" },
-                { skyA: "#145c47", skyB: "#238a6a", glow: "#fde047", accent: "#86efac" },
-                { skyA: "#2b2f7a", skyB: "#4f46e5", glow: "#ffd166", accent: "#fde68a" },
-                { skyA: "#1d5d8a", skyB: "#0891b2", glow: "#bae6fd", accent: "#e0f2fe" },
-                { skyA: "#752d1d", skyB: "#d97706", glow: "#fde047", accent: "#fb923c" },
-                { skyA: "#2a5448", skyB: "#3d8c77", glow: "#fde68a", accent: "#f59e0b" },
-                { skyA: "#23528a", skyB: "#0d9488", glow: "#7dd3fc", accent: "#86efac" },
-                { skyA: "#2c3a6e", skyB: "#7c3aed", glow: "#f5ca6b", accent: "#fff" },
-                { skyA: "#5e3d20", skyB: "#b45309", glow: "#fde047", accent: "#fbbf24" },
-                { skyA: "#702638", skyB: "#be123c", glow: "#fde68a", accent: "#fb7185" },
-                { skyA: "#2e4673", skyB: "#3b7a9e", glow: "#fde047", accent: "#f59e0b" },
-                { skyA: "#175a87", skyB: "#38bdf8", glow: "#fef08a", accent: "#e0f2fe" },
-                { skyA: "#473770", skyB: "#8b5cf6", glow: "#f5ca6b", accent: "#fde68a" },
-                { skyA: "#3c4673", skyB: "#64748b", glow: "#fde68a", accent: "#cbd5e1" },
-                { skyA: "#73376e", skyB: "#f59e0b", glow: "#fef08a", accent: "#fff" }
-            ];
+                        const radial = ctx.createRadialGradient(s * 0.5, s * 0.42, 6, s * 0.5, s * 0.42, 72);
+                        radial.addColorStop(0, `${theme.glow}44`);
+                        radial.addColorStop(1, "transparent");
+                        ctx.fillStyle = radial;
+                        ctx.fillRect(0, 0, s, s);
 
-            function drawHolidayVisual(canvas, index, side) {
-                const ctx = canvas.getContext("2d");
-                if (!ctx) return;
-                const s = 154;
-                canvas.width = s;
-                canvas.height = s;
-                const theme = POEM_THEMES[index % POEM_THEMES.length];
+                        for (let i = 0; i < 20; i++) {
+                            const seed = index * 31 + i * 17 + (side === "right" ? 97 : 0);
+                            const x = ((seed * 43) % (s - 18)) + 9;
+                            const y = ((seed * 29) % (s - 48)) + 9;
+                            const r = (i % 4 === 0) ? 2.1 : 1.1;
+                            ctx.fillStyle = i % 3 === 0 ? theme.glow : "#ffffff";
+                            ctx.globalAlpha = 0.55 + (i % 4) * 0.12;
+                            ctx.beginPath();
+                            ctx.arc(x, y, r, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                        ctx.globalAlpha = 1;
 
-                const grad = ctx.createLinearGradient(0, 0, s, s);
-                grad.addColorStop(0, theme.skyA);
-                grad.addColorStop(1, theme.skyB);
-                ctx.fillStyle = grad;
-                ctx.fillRect(0, 0, s, s);
-
-                const radial = ctx.createRadialGradient(s * 0.5, s * 0.42, 6, s * 0.5, s * 0.42, 72);
-                radial.addColorStop(0, `${theme.glow}44`);
-                radial.addColorStop(1, "transparent");
-                ctx.fillStyle = radial;
-                ctx.fillRect(0, 0, s, s);
-
-                for (let i = 0; i < 20; i++) {
-                    const seed = index * 31 + i * 17 + (side === "right" ? 97 : 0);
-                    const x = ((seed * 43) % (s - 18)) + 9;
-                    const y = ((seed * 29) % (s - 48)) + 9;
-                    const r = (i % 4 === 0) ? 2.1 : 1.1;
-                    ctx.fillStyle = i % 3 === 0 ? theme.glow : "#ffffff";
-                    ctx.globalAlpha = 0.55 + (i % 4) * 0.12;
-                    ctx.beginPath();
-                    ctx.arc(x, y, r, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-                ctx.globalAlpha = 1;
-
-                ctx.fillStyle = "rgba(226, 240, 255, 0.9)";
-                ctx.beginPath();
-                ctx.moveTo(0, s);
-                ctx.quadraticCurveTo(s * 0.35, s * 0.72, s * 0.7, s * 0.84);
-                ctx.quadraticCurveTo(s * 0.88, s * 0.77, s, s * 0.86);
-                ctx.lineTo(s, s);
-                ctx.closePath();
-                ctx.fill();
-
-                ctx.save();
-                ctx.translate(s * 0.5, s * 0.53);
-                ctx.strokeStyle = theme.glow;
-                ctx.fillStyle = theme.accent;
-                ctx.lineWidth = 2.6;
-
-                if (side === "left") {
-                    ctx.beginPath();
-                    ctx.moveTo(0, -34);
-                    ctx.lineTo(-30, 18);
-                    ctx.lineTo(30, 18);
-                    ctx.closePath();
-                    ctx.fill();
-                    ctx.stroke();
-
-                    [[-10, 4], [10, 4], [0, -12], [-18, 14], [18, 14]].forEach(([bx, by], bi) => {
-                        ctx.fillStyle = bi % 2 === 0 ? "#ffd166" : "#fb7185";
+                        ctx.fillStyle = "rgba(226, 240, 255, 0.9)";
                         ctx.beginPath();
-                        ctx.arc(bx, by, 3.2, 0, Math.PI * 2);
+                        ctx.moveTo(0, s);
+                        ctx.quadraticCurveTo(s * 0.35, s * 0.72, s * 0.7, s * 0.84);
+                        ctx.quadraticCurveTo(s * 0.88, s * 0.77, s, s * 0.86);
+                        ctx.lineTo(s, s);
+                        ctx.closePath();
                         ctx.fill();
+
+                        ctx.save();
+                        ctx.translate(s * 0.5, s * 0.53);
+                        ctx.strokeStyle = theme.glow;
+                        ctx.fillStyle = theme.accent;
+                        ctx.lineWidth = 2.6;
+
+                        if (side === "left") {
+                            ctx.beginPath();
+                            ctx.moveTo(0, -34);
+                            ctx.lineTo(-30, 18);
+                            ctx.lineTo(30, 18);
+                            ctx.closePath();
+                            ctx.fill();
+                            ctx.stroke();
+
+                            [[-10, 4], [10, 4], [0, -12], [-18, 14], [18, 14]].forEach(([bx, by], bi) => {
+                                ctx.fillStyle = bi % 2 === 0 ? "#ffd166" : "#fb7185";
+                                ctx.beginPath();
+                                ctx.arc(bx, by, 3.2, 0, Math.PI * 2);
+                                ctx.fill();
+                            });
+                        } else {
+                            ctx.beginPath();
+                            for (let a = 0; a < 10; a++) {
+                                const rad = (Math.PI * a) / 5 - Math.PI / 2;
+                                const dist = a % 2 === 0 ? 30 : 13;
+                                const px = Math.cos(rad) * dist;
+                                const py = Math.sin(rad) * dist;
+                                if (a === 0) ctx.moveTo(px, py);
+                                else ctx.lineTo(px, py);
+                            }
+                            ctx.closePath();
+                            ctx.fillStyle = theme.glow;
+                            ctx.fill();
+                            ctx.stroke();
+                        }
+                        ctx.restore();
+                    }
+
+                    document.querySelectorAll("#poems-container .poem-section").forEach((sec, idx) => {
+                        if (!sec.querySelector(".side-decor.left")) {
+                            const l = document.createElement("canvas");
+                            l.className = "side-decor left";
+                            drawHolidayVisual(l, idx, "left");
+                            sec.appendChild(l);
+                        }
+                        if (!sec.querySelector(".side-decor.right")) {
+                            const r = document.createElement("canvas");
+                            r.className = "side-decor right";
+                            drawHolidayVisual(r, idx, "right");
+                            sec.appendChild(r);
+                        }
                     });
-                } else {
-                    ctx.beginPath();
-                    for (let a = 0; a < 10; a++) {
-                        const rad = (Math.PI * a) / 5 - Math.PI / 2;
-                        const dist = a % 2 === 0 ? 30 : 13;
-                        const px = Math.cos(rad) * dist;
-                        const py = Math.sin(rad) * dist;
-                        if (a === 0) ctx.moveTo(px, py);
-                        else ctx.lineTo(px, py);
+
+                    const bgMusic = document.getElementById("bgMusic");
+                    const playPauseBtn = document.getElementById("musicPlayPauseBtn");
+                    const musicVol = document.getElementById("musicVolumeSlider");
+                    if (bgMusic && playPauseBtn && musicVol) {
+                        bgMusic.volume = parseFloat(musicVol.value) || 0.4;
+                        const syncMusicBtn = () => {
+                            const playing = !bgMusic.paused && !bgMusic.muted;
+                            playPauseBtn.textContent = playing ? "Pause" : "Play";
+                            playPauseBtn.classList.toggle("active", playing);
+                        };
+                        const unlock = () => {
+                            bgMusic.muted = false;
+                            bgMusic.volume = parseFloat(musicVol.value) || 0.4;
+                            bgMusic.play().then(syncMusicBtn).catch(syncMusicBtn);
+                        };
+                        bgMusic.play().then(syncMusicBtn).catch(syncMusicBtn);
+                        document.addEventListener("pointerdown", unlock, { once: true });
+                        document.addEventListener("keydown", unlock, { once: true });
+                        playPauseBtn.addEventListener("click", () => (bgMusic.paused ? unlock() : (bgMusic.pause(), syncMusicBtn())));
+                        musicVol.addEventListener("input", () => { bgMusic.volume = parseFloat(musicVol.value) || 0; });
+                        bgMusic.addEventListener("play", syncMusicBtn);
+                        bgMusic.addEventListener("pause", syncMusicBtn);
                     }
-                    ctx.closePath();
-                    ctx.fillStyle = theme.glow;
-                    ctx.fill();
-                    ctx.stroke();
-                }
-                ctx.restore();
-            }
 
-            document.querySelectorAll("#poems-container .poem-section").forEach((sec, idx) => {
-                if (!sec.querySelector(".side-decor.left")) {
-                    const l = document.createElement("canvas");
-                    l.className = "side-decor left";
-                    drawHolidayVisual(l, idx, "left");
-                    sec.appendChild(l);
-                }
-                if (!sec.querySelector(".side-decor.right")) {
-                    const r = document.createElement("canvas");
-                    r.className = "side-decor right";
-                    drawHolidayVisual(r, idx, "right");
-                    sec.appendChild(r);
-                }
-            });
+                    const gameArea = document.getElementById("treeGameArea");
+                    const santaEl = document.getElementById("santaChar");
+                    const snegEl = document.getElementById("snegChar");
+                    const statusEl = document.getElementById("gameStatus");
+                    const scoreEl = document.getElementById("gameScore");
 
-            const bgMusic = document.getElementById("bgMusic");
-            const playPauseBtn = document.getElementById("musicPlayPauseBtn");
-            const musicVol = document.getElementById("musicVolumeSlider");
-            if (bgMusic && playPauseBtn && musicVol) {
-                bgMusic.volume = parseFloat(musicVol.value) || 0.4;
-                const syncMusicBtn = () => {
-                    const playing = !bgMusic.paused && !bgMusic.muted;
-                    playPauseBtn.textContent = playing ? "Pause" : "Play";
-                    playPauseBtn.classList.toggle("active", playing);
-                };
-                const unlock = () => {
-                    bgMusic.muted = false;
-                    bgMusic.volume = parseFloat(musicVol.value) || 0.4;
-                    bgMusic.play().then(syncMusicBtn).catch(syncMusicBtn);
-                };
-                bgMusic.play().then(syncMusicBtn).catch(syncMusicBtn);
-                document.addEventListener("pointerdown", unlock, { once: true });
-                document.addEventListener("keydown", unlock, { once: true });
-                playPauseBtn.addEventListener("click", () => (bgMusic.paused ? unlock() : (bgMusic.pause(), syncMusicBtn())));
-                musicVol.addEventListener("input", () => { bgMusic.volume = parseFloat(musicVol.value) || 0; });
-                bgMusic.addEventListener("play", syncMusicBtn);
-                bgMusic.addEventListener("pause", syncMusicBtn);
-            }
+                    const game = {
+                        santaX: 0.5, santaY: 0.34, fallStartY: 0.34,
+                        santaVx: 0.18, santaVy: 0.12,
+                        snegX: 0.25, snegY: 0.72,
+                        snegVx: 0.24, snegVy: -0.18,
+                        routeTimer: 0,
+                        routeInterval: 1.4,
+                        routeAngle: Math.random() * Math.PI * 2,
+                        fallenUntil: 0, fallDuration: 10000, graceUntil: 0,
+                        snegCooldownUntil: 0,
+                        yourScore: 0, snowScore: 0, pausedByScroll: false
+                    };
 
-            const gameArea = document.getElementById("treeGameArea");
-            const santaEl = document.getElementById("santaChar");
-            const snegEl = document.getElementById("snegChar");
-            const statusEl = document.getElementById("gameStatus");
-            const scoreEl = document.getElementById("gameScore");
+                    function updateHud(text) {
+                        if (statusEl && text) statusEl.textContent = text;
+                        if (scoreEl) scoreEl.textContent = `You: ${game.yourScore} | Snow: ${game.snowScore}`;
+                    }
 
-            const game = {
-                santaX: 0.5, santaY: 0.34, fallStartY: 0.34,
-                santaVx: 0.18, santaVy: 0.12,
-                snegX: 0.25, snegY: 0.72,
-                snegVx: 0.24, snegVy: -0.18,
-                routeTimer: 0,
-                routeInterval: 1.4,
-                routeAngle: Math.random() * Math.PI * 2,
-                fallenUntil: 0, fallDuration: 10000, graceUntil: 0,
-                snegCooldownUntil: 0,
-                yourScore: 0, snowScore: 0, pausedByScroll: false
-            };
+                    function assignNewSnegRoute(now, forceJump = false) {
+                        if (forceJump) {
+                            for (let attempt = 0; attempt < 18; attempt++) {
+                                const cx = 0.16 + Math.random() * 0.68;
+                                const cy = 0.22 + Math.random() * 0.56;
+                                const dSanta = Math.hypot(cx - game.santaX, cy - game.santaY);
+                                const dPrev = Math.hypot(cx - game.snegX, cy - game.snegY);
+                                if (dSanta >= 0.3 && dPrev >= 0.22) {
+                                    game.snegX = cx;
+                                    game.snegY = cy;
+                                    break;
+                                }
+                            }
+                        }
+                        const baseAngle = Math.atan2(game.santaY - game.snegY, game.santaX - game.snegX);
+                        const spread = (Math.random() - 0.5) * (Math.PI * 1.35);
+                        game.routeAngle = baseAngle + spread;
+                        const speed = 0.21 + Math.random() * 0.14;
+                        game.snegVx = Math.cos(game.routeAngle) * speed;
+                        game.snegVy = Math.sin(game.routeAngle) * speed;
+                        game.routeTimer = 0;
+                        game.routeInterval = 0.9 + Math.random() * 1.3;
+                        game.snegCooldownUntil = now + 1200;
+                    }
 
-            function updateHud(text) {
-                if (statusEl && text) statusEl.textContent = text;
-                if (scoreEl) scoreEl.textContent = `You: ${game.yourScore} | Snow: ${game.snowScore}`;
-            }
+                    function triggerSantaFall(now, text, moveSnow = false) {
+                        game.fallenUntil = now + game.fallDuration;
+                        game.graceUntil = now + game.fallDuration;
+                        game.fallStartY = game.santaY;
+                        if (moveSnow) assignNewSnegRoute(now, true);
+                        updateHud(text);
+                        playRealExplosion(0, 1.1);
+                    }
 
-            function assignNewSnegRoute(now, forceJump = false) {
-                if (forceJump) {
-                    for (let attempt = 0; attempt < 18; attempt++) {
-                        const cx = 0.16 + Math.random() * 0.68;
-                        const cy = 0.22 + Math.random() * 0.56;
-                        const dSanta = Math.hypot(cx - game.santaX, cy - game.santaY);
-                        const dPrev = Math.hypot(cx - game.snegX, cy - game.snegY);
-                        if (dSanta >= 0.3 && dPrev >= 0.22) {
-                            game.snegX = cx;
-                            game.snegY = cy;
-                            break;
+                    function syncChars(now = performance.now()) {
+                        if (!santaEl || !snegEl) return;
+                        const isFallen = now < game.fallenUntil;
+                        let renderY = game.santaY;
+                        if (isFallen) {
+                            const progress = 1 - (game.fallenUntil - now) / game.fallDuration;
+                            const groundY = 0.87;
+                            if (progress < 0.22) renderY = game.fallStartY + (groundY - game.fallStartY) * (progress / 0.22);
+                            else if (progress < 0.8) renderY = groundY;
+                            else {
+                                renderY = groundY + (0.34 - groundY) * ((progress - 0.8) / 0.2);
+                                game.santaY = renderY;
+                            }
+                        }
+                        santaEl.style.left = `${game.santaX * 100}%`;
+                        santaEl.style.top = `${renderY * 100}%`;
+                        snegEl.style.left = `${game.snegX * 100}%`;
+                        snegEl.style.top = `${game.snegY * 100}%`;
+                        santaEl.classList.toggle("fallen", isFallen);
+                    }
+
+                    if (santaEl) {
+                        santaEl.addEventListener("pointerdown", (e) => {
+                            e.stopPropagation();
+                            const now = performance.now();
+                            if (now < game.fallenUntil) return;
+                            game.yourScore += 1;
+                            triggerSantaFall(now, "Caught Santa! Recovering (10s)...", false);
+                            syncChars(now);
+                        });
+                    }
+
+                    function checkGameVisibility() {
+                        if (!gameArea) return;
+                        const rect = gameArea.getBoundingClientRect();
+                        const vh = window.innerHeight || document.documentElement.clientHeight;
+                        const visible = rect.bottom > vh * 0.12 && rect.top < vh * 0.88;
+                        if (game.pausedByScroll !== !visible) {
+                            game.pausedByScroll = !visible;
+                            updateHud(!visible ? "Paused" : (performance.now() < game.fallenUntil ? "Santa fell! Climbing back..." : "Tap Santa before Snegurochka!"));
                         }
                     }
-                }
-                const baseAngle = Math.atan2(game.santaY - game.snegY, game.santaX - game.snegX);
-                const spread = (Math.random() - 0.5) * (Math.PI * 1.35);
-                game.routeAngle = baseAngle + spread;
-                const speed = 0.21 + Math.random() * 0.14;
-                game.snegVx = Math.cos(game.routeAngle) * speed;
-                game.snegVy = Math.sin(game.routeAngle) * speed;
-                game.routeTimer = 0;
-                game.routeInterval = 0.9 + Math.random() * 1.3;
-                game.snegCooldownUntil = now + 1200;
-            }
+                    window.addEventListener("scroll", checkGameVisibility, { passive: true });
+                    checkGameVisibility();
 
-            function triggerSantaFall(now, text, moveSnow = false) {
-                game.fallenUntil = now + game.fallDuration;
-                game.graceUntil = now + game.fallDuration;
-                game.fallStartY = game.santaY;
-                if (moveSnow) assignNewSnegRoute(now, true);
-                updateHud(text);
-                playRealExplosion(0, 1.1);
-            }
+                    let lastSnowTime = performance.now();
+                    function tick(now) {
+                        const dt = Math.min(0.05, (now - lastSnowTime) / 1000);
+                        lastSnowTime = now;
 
-            function syncChars(now = performance.now()) {
-                if (!santaEl || !snegEl) return;
-                const isFallen = now < game.fallenUntil;
-                let renderY = game.santaY;
-                if (isFallen) {
-                    const progress = 1 - (game.fallenUntil - now) / game.fallDuration;
-                    const groundY = 0.87;
-                    if (progress < 0.22) renderY = game.fallStartY + (groundY - game.fallStartY) * (progress / 0.22);
-                    else if (progress < 0.8) renderY = groundY;
-                    else {
-                        renderY = groundY + (0.34 - groundY) * ((progress - 0.8) / 0.2);
-                        game.santaY = renderY;
-                    }
-                }
-                santaEl.style.left = `${game.santaX * 100}%`;
-                santaEl.style.top = `${renderY * 100}%`;
-                snegEl.style.left = `${game.snegX * 100}%`;
-                snegEl.style.top = `${game.snegY * 100}%`;
-                santaEl.classList.toggle("fallen", isFallen);
-            }
+                        renderCabinBackground(now / 1000);
 
-            if (santaEl) {
-                santaEl.addEventListener("pointerdown", (e) => {
-                    e.stopPropagation();
-                    const now = performance.now();
-                    if (now < game.fallenUntil) return;
-                    game.yourScore += 1;
-                    triggerSantaFall(now, "Caught Santa! Recovering (10s)...", false);
-                    syncChars(now);
-                });
-            }
+                        if (fxCtx) {
+                            fxCtx.clearRect(0, 0, viewW, viewH);
 
-            function checkGameVisibility() {
-                if (!gameArea) return;
-                const rect = gameArea.getBoundingClientRect();
-                const vh = window.innerHeight || document.documentElement.clientHeight;
-                const visible = rect.bottom > vh * 0.12 && rect.top < vh * 0.88;
-                if (game.pausedByScroll !== !visible) {
-                    game.pausedByScroll = !visible;
-                    updateHud(!visible ? "Paused" : (performance.now() < game.fallenUntil ? "Santa fell! Climbing back..." : "Tap Santa before Snegurochka!"));
-                }
-            }
-            window.addEventListener("scroll", checkGameVisibility, { passive: true });
-            checkGameVisibility();
+                            fxCtx.fillStyle = "rgba(255, 255, 255, 0.84)";
+                            for (const f of snowFlakes) {
+                                f.drift += dt * 1.4;
+                                f.y += f.vy * (dt * 60);
+                                f.x += Math.sin(f.drift) * 0.0007;
+                                if (f.y > 1.03) { f.y = -0.03; f.x = Math.random(); }
+                                if (f.x < 0) f.x += 1;
+                                if (f.x > 1) f.x -= 1;
+                                fxCtx.beginPath();
+                                fxCtx.arc(f.x * viewW, f.y * viewH, f.r, 0, Math.PI * 2);
+                                fxCtx.fill();
+                            }
 
-            let lastSnowTime = performance.now();
-            function tick(now) {
-                const dt = Math.min(0.05, (now - lastSnowTime) / 1000);
-                lastSnowTime = now;
+                            for (let i = flashes.length - 1; i >= 0; i--) {
+                                const fl = flashes[i];
+                                fl.radius += 7.5;
+                                fl.alpha -= 0.045;
+                                if (fl.alpha <= 0) { flashes.splice(i, 1); continue; }
+                                fxCtx.save();
+                                fxCtx.globalAlpha = fl.alpha;
+                                fxCtx.strokeStyle = "#fff7cc";
+                                fxCtx.lineWidth = 2.5;
+                                fxCtx.beginPath();
+                                fxCtx.arc(fl.x, fl.y, fl.radius, 0, Math.PI * 2);
+                                fxCtx.stroke();
+                                fxCtx.restore();
+                            }
 
-                renderCabinBackground(now / 1000);
+                            for (let i = rockets.length - 1; i >= 0; i--) {
+                                const r = rockets[i];
+                                r.trail.push({ x: r.x, y: r.y });
+                                if (r.trail.length > 9) r.trail.shift();
+                                r.x += r.vx;
+                                r.y += r.vy;
+                                r.vy *= 0.99;
 
-                if (fxCtx) {
-                    fxCtx.clearRect(0, 0, viewW, viewH);
+                                for (let t = 0; t < r.trail.length; t++) {
+                                    const pt = r.trail[t];
+                                    fxCtx.globalAlpha = (t + 1) / r.trail.length * 0.7;
+                                    fxCtx.fillStyle = "#ffd166";
+                                    fxCtx.beginPath();
+                                    fxCtx.arc(pt.x, pt.y, 2.2, 0, Math.PI * 2);
+                                    fxCtx.fill();
+                                }
+                                fxCtx.globalAlpha = 1;
+                                fxCtx.fillStyle = "#ffffff";
+                                fxCtx.beginPath();
+                                fxCtx.arc(r.x, r.y, 3, 0, Math.PI * 2);
+                                fxCtx.fill();
 
-                    fxCtx.fillStyle = "rgba(255, 255, 255, 0.84)";
-                    for (const f of snowFlakes) {
-                        f.drift += dt * 1.4;
-                        f.y += f.vy * (dt * 60);
-                        f.x += Math.sin(f.drift) * 0.0007;
-                        if (f.y > 1.03) { f.y = -0.03; f.x = Math.random(); }
-                        if (f.x < 0) f.x += 1;
-                        if (f.x > 1) f.x -= 1;
-                        fxCtx.beginPath();
-                        fxCtx.arc(f.x * viewW, f.y * viewH, f.r, 0, Math.PI * 2);
-                        fxCtx.fill();
-                    }
+                                if (r.y <= r.targetY || r.vy >= -0.4) {
+                                    explodeShell(r);
+                                    rockets.splice(i, 1);
+                                }
+                            }
 
-                    for (let i = flashes.length - 1; i >= 0; i--) {
-                        const fl = flashes[i];
-                        fl.radius += 7.5;
-                        fl.alpha -= 0.045;
-                        if (fl.alpha <= 0) { flashes.splice(i, 1); continue; }
-                        fxCtx.save();
-                        fxCtx.globalAlpha = fl.alpha;
-                        fxCtx.strokeStyle = "#fff7cc";
-                        fxCtx.lineWidth = 2.5;
-                        fxCtx.beginPath();
-                        fxCtx.arc(fl.x, fl.y, fl.radius, 0, Math.PI * 2);
-                        fxCtx.stroke();
-                        fxCtx.restore();
-                    }
+                            for (let i = sparks.length - 1; i >= 0; i--) {
+                                const p = sparks[i];
+                                p.prevX = p.x;
+                                p.prevY = p.y;
+                                p.x += p.vx;
+                                p.y += p.vy;
+                                p.vx *= p.drag;
+                                p.vy = p.vy * p.drag + p.gravity;
+                                p.life -= p.decay;
+                                if (p.life <= 0) { sparks.splice(i, 1); continue; }
 
-                    for (let i = rockets.length - 1; i >= 0; i--) {
-                        const r = rockets[i];
-                        r.trail.push({ x: r.x, y: r.y });
-                        if (r.trail.length > 9) r.trail.shift();
-                        r.x += r.vx;
-                        r.y += r.vy;
-                        r.vy *= 0.99;
-
-                        for (let t = 0; t < r.trail.length; t++) {
-                            const pt = r.trail[t];
-                            fxCtx.globalAlpha = (t + 1) / r.trail.length * 0.7;
-                            fxCtx.fillStyle = "#ffd166";
-                            fxCtx.beginPath();
-                            fxCtx.arc(pt.x, pt.y, 2.2, 0, Math.PI * 2);
-                            fxCtx.fill();
-                        }
-                        fxCtx.globalAlpha = 1;
-                        fxCtx.fillStyle = "#ffffff";
-                        fxCtx.beginPath();
-                        fxCtx.arc(r.x, r.y, 3, 0, Math.PI * 2);
-                        fxCtx.fill();
-
-                        if (r.y <= r.targetY || r.vy >= -0.4) {
-                            explodeShell(r);
-                            rockets.splice(i, 1);
-                        }
-                    }
-
-                    for (let i = sparks.length - 1; i >= 0; i--) {
-                        const p = sparks[i];
-                        p.prevX = p.x;
-                        p.prevY = p.y;
-                        p.x += p.vx;
-                        p.y += p.vy;
-                        p.vx *= p.drag;
-                        p.vy = p.vy * p.drag + p.gravity;
-                        p.life -= p.decay;
-                        if (p.life <= 0) { sparks.splice(i, 1); continue; }
-
-                        fxCtx.save();
-                        fxCtx.globalAlpha = Math.max(0, p.life);
-                        fxCtx.strokeStyle = p.crackle && Math.random() > 0.5 ? "#ffffff" : p.color;
-                        fxCtx.lineWidth = p.size;
-                        fxCtx.lineCap = "round";
-                        fxCtx.beginPath();
-                        fxCtx.moveTo(p.prevX, p.prevY);
-                        fxCtx.lineTo(p.x, p.y);
-                        fxCtx.stroke();
-                        fxCtx.restore();
-                    }
-                }
-
-                if (!game.pausedByScroll && santaEl && snegEl) {
-                    const isFallen = now < game.fallenUntil;
-                    if (!isFallen) {
-                        game.santaX += game.santaVx * dt;
-                        game.santaY += game.santaVy * dt;
-                        if (game.santaX < 0.14 || game.santaX > 0.86) game.santaVx *= -1;
-                        if (game.santaY < 0.20 || game.santaY > 0.78) game.santaVy *= -1;
-                        game.santaX = Math.max(0.14, Math.min(0.86, game.santaX));
-                        game.santaY = Math.max(0.20, Math.min(0.78, game.santaY));
-
-                        if (Math.random() < dt * 1.4) {
-                            game.santaVx = (Math.random() - 0.5) * 0.52;
-                            game.santaVy = (Math.random() - 0.5) * 0.44;
+                                fxCtx.save();
+                                fxCtx.globalAlpha = Math.max(0, p.life);
+                                fxCtx.strokeStyle = p.crackle && Math.random() > 0.5 ? "#ffffff" : p.color;
+                                fxCtx.lineWidth = p.size;
+                                fxCtx.lineCap = "round";
+                                fxCtx.beginPath();
+                                fxCtx.moveTo(p.prevX, p.prevY);
+                                fxCtx.lineTo(p.x, p.y);
+                                fxCtx.stroke();
+                                fxCtx.restore();
+                            }
                         }
 
-                        game.routeTimer += dt;
-                        if (game.routeTimer >= game.routeInterval) {
-                            assignNewSnegRoute(now, false);
-                        }
-                        const dx = game.santaX - game.snegX;
-                        const dy = game.santaY - game.snegY;
-                        const dist = Math.hypot(dx, dy) || 1;
-                        const chaseWeight = 0.35;
-                        const desiredVx = (dx / dist) * 0.23 * chaseWeight + game.snegVx * (1 - chaseWeight);
-                        const desiredVy = (dy / dist) * 0.23 * chaseWeight + game.snegVy * (1 - chaseWeight);
-                     playPauseBtn.addEventListener("click", () => {
-    if (bgMusic.paused) unlock();
-    else {
-        bgMusic.pause();
-        syncMusicBtn();
-    }
-});
+                        if (!game.pausedByScroll && santaEl && snegEl) {
+                            const isFallen = now < game.fallenUntil;
+                            if (!isFallen) {
+                                game.santaX += game.santaVx * dt;
+                                game.santaY += game.santaVy * dt;
+                                if (game.santaX < 0.14 || game.santaX > 0.86) game.santaVx *= -1;
+                                if (game.santaY < 0.20 || game.santaY > 0.78) game.santaVy *= -1;
+                                game.santaX = Math.max(0.14, Math.min(0.86, game.santaX));
+                                game.santaY = Math.max(0.20, Math.min(0.78, game.santaY));
 
-                        if (game.snegX < 0.14) { game.snegX = 0.14; game.snegVx = Math.abs(game.snegVx); }
-                        if (game.snegX > 0.86) { game.snegX = 0.86; game.snegVx = -Math.abs(game.snegVx); }
-                        if (game.snegY < 0.20) { game.snegY = 0.20; game.snegVy = Math.abs(game.snegVy); }
-                        if (game.snegY > 0.82) { game.snegY = 0.82; game.snegVy = -Math.abs(game.snegVy); }
+                                if (Math.random() < dt * 1.4) {
+                                    game.santaVx = (Math.random() - 0.5) * 0.52;
+                                    game.santaVy = (Math.random() - 0.5) * 0.44;
+                                }
 
-                        if (dist < 0.095 && now > game.graceUntil && now > game.snegCooldownUntil) {
-                            game.snowScore += 1;
-                            triggerSantaFall(now, "Snegurochka caught Santa & rerouted! (10s)", true);
-                        } else if (statusEl && statusEl.textContent.includes("rerouted")) {
-                            updateHud("Tap Santa before Snegurochka!");
+                                game.routeTimer += dt;
+                                if (game.routeTimer >= game.routeInterval) {
+                                    assignNewSnegRoute(now, false);
+                                }
+                                const dx = game.santaX - game.snegX;
+                                const dy = game.santaY - game.snegY;
+                                const dist = Math.hypot(dx, dy) || 1;
+                                const chaseWeight = 0.35;
+                                const desiredVx = (dx / dist) * 0.23 * chaseWeight + game.snegVx * (1 - chaseWeight);
+                                const desiredVy = (dy / dist) * 0.23 * chaseWeight + game.snegVy * (1 - chaseWeight);
+
+                                if (game.snegX < 0.14) { game.snegX = 0.14; game.snegVx = Math.abs(game.snegVx); }
+                                if (game.snegX > 0.86) { game.snegX = 0.86; game.snegVx = -Math.abs(game.snegVx); }
+                                if (game.snegY < 0.20) { game.snegY = 0.20; game.snegVy = Math.abs(game.snegVy); }
+                                if (game.snegY > 0.82) { game.snegY = 0.82; game.snegVy = -Math.abs(game.snegVy); }
+
+                                if (dist < 0.095 && now > game.graceUntil && now > game.snegCooldownUntil) {
+                                    game.snowScore += 1;
+                                    triggerSantaFall(now, "Snegurochka caught Santa & rerouted! (10s)", true);
+                                } else if (statusEl && statusEl.textContent.includes("rerouted")) {
+                                    updateHud("Tap Santa before Snegurochka!");
+                                }
+                            } else {
+                                const left = Math.ceil((game.fallenUntil - now) / 1000);
+                                updateHud(`Santa fell! Climbing back in ${left}s...`);
+                            }
+                            syncChars(now);
                         }
-                    } else {
-                        const left = Math.ceil((game.fallenUntil - now) / 1000);
-                        updateHud(`Santa fell! Climbing back in ${left}s...`);
+
+                        requestAnimationFrame(tick);
                     }
-                    syncChars(now);
-                }
 
-                requestAnimationFrame(tick);
-            }
-
-            syncChars();
-            requestAnimationFrame(tick);
-        })();
+                    syncChars();
+                    requestAnimationFrame(tick);
+                })();
     </script>
 </body>
 </html>
