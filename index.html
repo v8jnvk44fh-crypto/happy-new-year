@@ -479,7 +479,47 @@ body {
     margin: 0 auto 140px !important;
     padding: 56px 24px 125px !important;
   }
-}  
+} 
+        /* გარანტირებული დამალვა მობილურზე და პატარა ეკრანებზე */
+@media (max-width: 1280px) {
+  .side-decor,
+  .side-decor.left,
+  .side-decor.right,
+  [class*="side-decor"] {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+}
+
+/* კონტენტი არ გადაიწიოს მარცხნივ და არ დარჩეს ცარიელი ზოლი */
+html,
+body {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+main,
+.container,
+.page-wrap,
+.poem-section {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+@media (max-width: 900px) {
+  .poem-section {
+    width: calc(100% - 24px) !important;
+    margin: 0 auto 140px !important;
+    padding: 52px 20px 125px !important;
+  }
+}
     </style>
 </head>
 <body class="tree-lit">
