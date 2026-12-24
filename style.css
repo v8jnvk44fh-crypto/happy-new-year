@@ -376,3 +376,43 @@ html,
 body {
   touch-action: manipulation;
 }
+.side-decor {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: clamp(90px, 12vw, 170px);
+  height: clamp(90px, 12vw, 170px);
+  object-fit: cover;
+  border-radius: 16px;
+  border: 2px solid rgba(245, 202, 107, 0.55);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 18px rgba(245, 202, 107, 0.2);
+  z-index: 2;
+  pointer-events: none;
+  transition: transform 0.35s ease;
+}
+
+.side-decor.left {
+  left: clamp(12px, 2vw, 48px);
+}
+
+.side-decor.right {
+  right: clamp(12px, 2vw, 48px);
+}
+
+@media (max-width: 900px) {
+  .side-decor {
+    display: none !important;
+  }
+}
+.poem-section,
+.poem-card {
+  border-radius: 28px;
+  overflow: hidden;
+}
+
+@media (max-width: 768px) {
+  .poem-section,
+  .poem-card {
+    border-radius: 20px;
+  }
+}
